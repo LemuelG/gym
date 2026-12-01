@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Тренировка сегодня</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: тренерский, деловой, без лишнего; читается на ходу в зале
+   IDEA: секундомер тренера и карточка подходов на планшете
+   PICTURE: большой таймер наверху: красный во время подхода, сине-серый на отдыхе
+   COLOUR and TYPE: белый/почти чёрный, красный #e3120b подход, #2e6f8e отдых; Space Grotesk для цифр, Inter для текста
+   LAYOUT: одна колонка под телефон: таймер, кнопка, упражнения, итог */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#10191e);--ink:light-dark(#121212,#eef2f4);--mut:light-dark(#5d6870,#9aa7b0);
+--line:light-dark(#dfe5e8,#24343c);--panel:light-dark(#eef3f5,#17242b);
+--set:#e3120b;--rest:light-dark(#2e6f8e,#5fa7c8);--ok:light-dark(#1f7a4d,#4cc38a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:640px;margin:0 auto;padding:12px 14px 80px}
+.num{font-family:"Space Grotesk",Inter,sans-serif;font-variant-numeric:tabular-nums}
+header{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+h1{font:700 22px/1.1 "Space Grotesk",Inter,sans-serif;margin:0;flex:1 1 auto}
+.tabs{display:flex;gap:6px}
+.tabs button{min-width:44px;height:40px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;font:700 16px "Space Grotesk",sans-serif}
+.tabs button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tabs button:disabled:not(.on){opacity:.35}
+.clock{border-radius:18px;padding:16px;background:var(--panel);color:var(--ink);transition:background .25s}
+.clock.set{background:var(--set);color:#fff}.clock.rest{background:var(--rest);color:#fff}
+.clock.over{background:#111;color:#fff}
+.ph{font-size:14px;font-weight:600;opacity:.9}
+.big{font-size:clamp(64px,22vw,112px);line-height:1;font-weight:700;margin:4px 0}
+.what{font-size:17px;font-weight:600}
+.meta{display:flex;justify-content:space-between;font-size:13px;opacity:.85;margin-top:8px;gap:8px;flex-wrap:wrap}
+.go{display:block;width:100%;margin:12px 0 4px;height:64px;border:0;border-radius:16px;font:700 20px Inter,sans-serif;background:var(--ink);color:var(--bg)}
+.go.stop{background:var(--set);color:#fff}
+.hint{font-size:13px;color:var(--mut);margin:6px 2px 14px}
+.ex{border-top:1px solid var(--line);padding:14px 0}
+.exh{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.exh b{font-size:17px}.exh span{font-size:13px;color:var(--mut);white-space:nowrap}
+.last{font-size:13px;color:var(--mut);margin:2px 0 8px}
+.row{display:grid;grid-template-columns:44px minmax(0,1fr) minmax(0,1fr) 56px minmax(0,1.1fr);gap:6px;align-items:center;margin:5px 0;padding:3px;border-radius:10px}
+.row.cur{background:var(--panel);outline:2px solid var(--set)}
+.row.done .n{background:var(--ok);color:#fff;border-color:var(--ok)}
+.n{height:40px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:700 16px "Space Grotesk",sans-serif}
+input{width:100%;height:40px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:500 16px Inter,sans-serif;text-align:center;padding:0 4px}
+input:focus,button:focus-visible{outline:2px solid var(--rest);outline-offset:1px}
+.tm{font-size:12px;color:var(--mut);line-height:1.25;text-align:right}
+.lbl{display:grid;grid-template-columns:44px minmax(0,1fr) minmax(0,1fr) 56px minmax(0,1.1fr);gap:6px;font-size:12px;color:var(--mut);padding:0 3px}
+.lbl span{text-align:center}.lbl span:last-child{text-align:right}
+.sm{display:flex;gap:8px;margin-top:6px}
+.sm button,.btn{height:40px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:500 15px Inter,sans-serif}
+.add{display:flex;gap:8px;margin-top:14px}.add input{text-align:left;padding:0 10px}
+.fin{margin-top:20px;border-top:2px solid var(--ink);padding-top:14px}
+.fin h2{font:700 20px "Space Grotesk",sans-serif;margin:0 0 8px}
+textarea{width:100%;min-height:180px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);font:13px/1.45 ui-monospace,Menlo,monospace;padding:10px}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.note{font-size:13px;color:var(--mut)}
+.warn{color:var(--set);font-weight:600}
+@media (prefers-reduced-motion:reduce){.clock{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1 id="title">Тренировка</h1>
+  <div class="tabs" id="tabs"></div>
+</header>
+
+<section class="clock" id="clock">
+  <div class="ph" id="ph">Готов к старту</div>
+  <div class="big num" id="big">0:00</div>
+  <div class="what" id="what"></div>
+  <div class="meta"><span id="tot">Тренировка: 0:00</span><span id="tgt"></span></div>
+</section>
+<button class="go" id="go">Старт подхода</button>
+<p class="hint">Пульс пишут часы: перед первым подходом запустите на Apple Watch «Тренировка → Силовая». Нажмите номер подхода, чтобы сделать его текущим.</p>
+
+<div class="lbl"><span>№</span><span>Вес, кг</span><span>Повт.</span><span>RIR</span><span>подход / отдых</span></div>
+<main id="list"></main>
+
+<div class="add">
+  <input id="newEx" placeholder="Добавить упражнение" aria-label="Название нового упражнения">
+  <button class="btn" id="addEx">Добавить</button>
+</div>
+
+<section class="fin">
+  <h2>Итог для ChatGPT и таблицы</h2>
+  <div class="acts">
+    <button class="btn" id="finish">Закончить тренировку</button>
+    <button class="btn" id="cpGpt">Копировать для ChatGPT</button>
+    <button class="btn" id="cpTsv">Копировать строки для таблицы</button>
+  </div>
+  <p class="note" id="msg">Строки для таблицы вставляются в лист «Подходы», в ячейку A первой пустой строки.</p>
+  <textarea id="out" readonly aria-label="Итог тренировки"></textarea>
+  <div class="acts"><button class="btn" id="reset">Сбросить тренировку</button></div>
+  <p class="note" id="saveNote">Данные сохраняются в этом браузере после каждого действия.</p>
+</section>
+</div>
+
+<script>
+{
+const RU={"Back Squat - Barbell":"Присед со штангой","Lat Pull Down - Front":"Тяга верхнего блока к груди","Bench Press - Dumbbell":"Жим гантелей лёжа","Overhead Press - Seated - Dumbbell":"Жим гантелей сидя","Lateral Shoulder Raise - Dumbbell":"Махи гантелями в стороны","Bicep Curl - Dumbbell":"Сгибания на бицепс с гантелями","Triceps Pulldown - Rope":"Разгибания на трицепс, канат","Crunches":"Скручивания","Romanian Deadlift - Barbell":"Румынская тяга со штангой","Seated Machine Leg Extension":"Разгибание ног в тренажёре","Cable Bent Over Rear Delt Fly":"Разведения на заднюю дельту, кроссовер","Pull Up":"Подтягивания","Tricep Extension - Standing - Rope - Pulley Machine":"Разгибания с канатом из-за головы","Hammer Curl - Dumbbell":"Молотки","Leg Press":"Жим ногами","Calf Raise - Seated":"Подъём на носки сидя","Machine Chest Press":"Жим от груди в тренажёре","Seated Row":"Тяга горизонтального блока","Reverse Fly - Dumbbell":"Разведения гантелей на заднюю дельту","Lateral Raise - Cable - L":"Отведение в кроссовере, левая","Lateral Raise - Cable - R":"Отведение в кроссовере, правая","Preacher Curl":"Сгибания на скамье Скотта","Reverse Curls - Barbell":"Сгибания обратным хватом"};
+const REST={"Back Squat - Barbell":150,"Romanian Deadlift - Barbell":150,"Leg Press":120,"Bench Press - Dumbbell":120,"Pull Up":120,"Lat Pull Down - Front":90,"Seated Row":90,"Machine Chest Press":90,"Overhead Press - Seated - Dumbbell":90,"Crunches":60,"Calf Raise - Seated":60,"Lateral Shoulder Raise - Dumbbell":60,"Lateral Raise - Cable - L":45,"Lateral Raise - Cable - R":45};
+const T={
+A:{label:"A",title:"A · день приседа",lastDate:"30.11",ex:[["Back Squat - Barbell",[[85,12],[85,12],[85,12]]],["Lat Pull Down - Front",[[60,12],[60,12]]],["Bench Press - Dumbbell",[[60,10],[60,10],[60,10]]],["Overhead Press - Seated - Dumbbell",[[24,12],[24,12],[24,12]]],["Lateral Shoulder Raise - Dumbbell",[[22,12],[22,12],[22,12]]],["Bicep Curl - Dumbbell",[[32,12],[32,12],[32,12]]],["Triceps Pulldown - Rope",[[35,12],[35,12],[35,12]]],["Crunches",[[50,12],[50,12],[50,12]]]]},
+B:{label:"B",title:"B · день румынской тяги",lastDate:"25.11",ex:[["Romanian Deadlift - Barbell",[[75,12],[75,12],[75,12]]],["Seated Machine Leg Extension",[[35,12],[35,12]]],["Cable Bent Over Rear Delt Fly",[[40,12],[40,12],[40,12]]],["Pull Up",[[0,8],[0,8],[0,8]]],["Lateral Shoulder Raise - Dumbbell",[[20,12],[20,12],[20,12]]],["Bicep Curl - Dumbbell",[[32,12],[32,12],[32,12]]],["Tricep Extension - Standing - Rope - Pulley Machine",[[25,12],[25,12],[25,12]]],["Hammer Curl - Dumbbell",[[24,12],[24,12],[24,12]]],["Crunches",[[0,12],[0,12],[0,12]]]]},
+C:{label:"C",title:"C · день жима ногами",lastDate:"21.11",ex:[["Leg Press",[[100,12],[100,12],[100,12]]],["Calf Raise - Seated",[[35,15],[35,15],[35,15]]],["Machine Chest Press",[[50,12],[50,12],[50,12]]],["Seated Row",[[72.5,10],[72.5,10],[72.5,10]]],["Reverse Fly - Dumbbell",[[28,12],[28,12],[28,12]]],["Lateral Raise - Cable - L",[[5,12],[5,12],[5,12]]],["Lateral Raise - Cable - R",[[5,12],[5,12],[5,12]]],["Preacher Curl",[[28,12],[28,10],[28,10]]],["Triceps Pulldown - Rope",[[32,10],[32,10],[32,10]]],["Reverse Curls - Barbell",[[30,15],[30,15],[30,12]]],["Crunches",[[50,14],[50,14],[0,14]]]]}};
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pad=n=>String(n).padStart(2,"0");
+const mmss=sec=>{sec=Math.max(0,Math.round(sec));const h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),s=sec%60;return h?h+":"+pad(m)+":"+pad(s):m+":"+pad(s)};
+const today=()=>{const d=new Date();return pad(d.getDate())+"."+pad(d.getMonth()+1)+"."+d.getFullYear()};
+const KEY="workout_current_v1";
+let S=null,resetArm=false,beeped=false,actx=null;
+
+function fresh(tpl){
+  const t=T[tpl];
+  return {tpl,date:today(),started:null,ended:null,phase:"idle",t0:null,cur:{e:0,s:0},prev:null,
+    ex:t.ex.map(([n,sets])=>({key:n,name:RU[n]||n,rest:REST[n]||90,last:sets,
+      sets:sets.map(([w,r])=>({w,r,rir:"",dur:null,rest:null,done:false}))}))};
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function load(){try{const v=JSON.parse(localStorage.getItem(KEY)||"null");if(v&&v.ex)return v}catch(e){}return null}
+
+const fmtW=w=>(w===""||w==null)?"":(+w===0?"свой вес":String(w).replace(".",","));
+const lastTxt=e=>e.last&&e.last.length?e.last.map(([w,r])=>(w?String(w).replace(".",","):"0")+"×"+r).join(", "):"";
+
+function render(){
+  $("title").textContent="Тренировка "+T[S.tpl].title;
+  $("tabs").innerHTML=Object.keys(T).map(k=>`<button data-t="${k}" class="${k===S.tpl?"on":""}" ${S.started&&k!==S.tpl?"disabled":""}>${k}</button>`).join("");
+  $("list").innerHTML=S.ex.map((e,ei)=>`<div class="ex">
+    <div class="exh"><b>${ei+1}. ${esc(e.name)}</b><span>отдых ${mmss(e.rest)}</span></div>
+    <div class="last">${e.last&&e.last.length?"Прошлый раз "+T[S.tpl].lastDate+": "+esc(lastTxt(e)):"Новое упражнение"}</div>
+    ${e.sets.map((s,si)=>`<div class="row ${s.done?"done":""} ${S.cur.e===ei&&S.cur.s===si&&!S.ended?"cur":""}">
+      <button class="n" data-pick="${ei},${si}" aria-label="Сделать подход ${si+1} текущим">${si+1}</button>
+      <input inputmode="decimal" data-f="w" data-i="${ei},${si}" value="${esc(s.w)}" aria-label="Вес">
+      <input inputmode="numeric" data-f="r" data-i="${ei},${si}" value="${esc(s.r)}" aria-label="Повторы">
+      <input inputmode="numeric" data-f="rir" data-i="${ei},${si}" value="${esc(s.rir)}" placeholder="–" aria-label="Повторов в запасе">
+      <div class="tm num">${s.dur!=null?mmss(s.dur):"–"}<br>${s.rest!=null?"отд. "+mmss(s.rest):""}</div></div>`).join("")}
+    <div class="sm"><button data-plus="${ei}">+ подход</button><button data-minus="${ei}">− подход</button></div></div>`).join("");
+  tick();
+}
+function curEx(){return S.ex[S.cur.e]}
+function tick(){
+  const now=Date.now(),c=$("clock"),e=curEx();
+  c.className="clock";
+  $("tot").textContent="Тренировка: "+(S.started?mmss(((S.ended||now)-S.started)/1000):"0:00");
+  if(S.ended){$("ph").textContent="Тренировка завершена";$("big").textContent=mmss((S.ended-S.started)/1000);$("what").textContent="";$("tgt").textContent="";$("go").textContent="Тренировка завершена";$("go").className="go";return}
+  const nm=e?e.name+" · подход "+(S.cur.s+1)+(e.sets[S.cur.s]?" · "+fmtW(e.sets[S.cur.s].w)+" × "+e.sets[S.cur.s].r:""):"Все подходы сделаны";
+  if(S.phase==="set"){c.classList.add("set");$("ph").textContent="Идёт подход";$("big").textContent=mmss((now-S.t0)/1000);$("what").textContent=nm;$("tgt").textContent="";$("go").textContent="Подход сделан";$("go").className="go stop"}
+  else if(S.phase==="rest"){const r=(now-S.t0)/1000,tg=S.prev?S.ex[S.prev.e].rest:90;c.classList.add(r>tg?"over":"rest");$("ph").textContent=r>tg?"Отдых дольше плана":"Отдых";$("big").textContent=mmss(r);$("what").textContent="Дальше: "+nm;$("tgt").textContent="план отдыха "+mmss(tg);$("go").textContent="Старт подхода";$("go").className="go";if(r>tg&&!beeped){beeped=true;beep()}}
+  else{$("ph").textContent="Готов к старту";$("big").textContent="0:00";$("what").textContent=nm;$("tgt").textContent="";$("go").textContent="Старт подхода";$("go").className="go"}
+}
+function beep(){try{if(!actx)return;const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=880;g.gain.value=.15;o.connect(g);g.connect(actx.destination);o.start();o.stop(actx.currentTime+.35)}catch(e){}}
+let wl=null;async function wake(){try{if("wakeLock" in navigator&&!wl)wl=await navigator.wakeLock.request("screen")}catch(e){}}
+
+function nextOpen(fromE,fromS){
+  for(let e=fromE;e<S.ex.length;e++){const st=e===fromE?fromS:0;for(let s=st;s<S.ex[e].sets.length;s++)if(!S.ex[e].sets[s].done)return{e,s}}
+  for(let e=0;e<S.ex.length;e++)for(let s=0;s<S.ex[e].sets.length;s++)if(!S.ex[e].sets[s].done)return{e,s};
+  return null;
+}
+$("go").addEventListener("click",()=>{
+  try{if(!actx)actx=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}
+  if(S.ended)return;const now=Date.now();
+  if(S.phase==="set"){
+    const s=S.ex[S.cur.e].sets[S.cur.s];s.dur=Math.round((now-S.t0)/1000);s.done=true;S.prev={...S.cur};
+    const n=nextOpen(S.cur.e,S.cur.s+1);if(n)S.cur=n;S.phase="rest";S.t0=now;beeped=false;saveCloud();
+  }else{
+    if(!curEx()||!nextOpen(0,0)){$("msg").textContent="Все подходы отмечены. Добавьте подход или закончите тренировку.";return}
+    if(S.phase==="rest"&&S.prev){S.ex[S.prev.e].sets[S.prev.s].rest=Math.round((now-S.t0)/1000)}
+    if(!S.started)S.started=now;S.phase="set";S.t0=now;wake();
+  }
+  save();render();
+});
+document.addEventListener("click",ev=>{
+  const b=ev.target.closest("button");if(!b)return;
+  if(b.dataset.t&&!S.started){S=fresh(b.dataset.t);save();render();out()}
+  if(b.dataset.pick&&S.phase!=="set"){const[e,s]=b.dataset.pick.split(",").map(Number);S.cur={e,s};save();render()}
+  if(b.dataset.plus){const e=S.ex[+b.dataset.plus],l=e.sets[e.sets.length-1]||{w:"",r:""};e.sets.push({w:l.w,r:l.r,rir:"",dur:null,rest:null,done:false});save();render()}
+  if(b.dataset.minus){const e=S.ex[+b.dataset.minus],i=e.sets.length-1;if(i>=0&&!e.sets[i].done&&!(S.phase==="set"&&S.cur.e===+b.dataset.minus&&S.cur.s===i)){e.sets.pop();if(S.cur.e===+b.dataset.minus&&S.cur.s>=e.sets.length){const n=nextOpen(0,0);if(n)S.cur=n}save();render()}}
+});
+document.addEventListener("change",ev=>{
+  const t=ev.target;if(!t.dataset||!t.dataset.f)return;const[e,s]=t.dataset.i.split(",").map(Number);
+  let v=t.value.trim().replace(",",".");S.ex[e].sets[s][t.dataset.f]=v===""?"":(isNaN(+v)?v:+v);save();out();tick();
+});
+$("addEx").addEventListener("click",()=>{const n=$("newEx").value.trim();if(!n)return;
+  S.ex.push({key:n,name:n,rest:90,last:[],sets:[{w:"",r:"",rir:"",dur:null,rest:null,done:false}]});$("newEx").value="";save();render()});
+
+function summary(){
+  const st=S.started?new Date(S.started):null,dur=S.started?mmss(((S.ended||Date.now())-S.started)/1000):"–";
+  let t=`Тренировка ${T[S.tpl].title}, ${S.date}${st?", начало "+pad(st.getHours())+":"+pad(st.getMinutes()):""}, длительность ${dur}.\nФормат подхода: вес кг × повторы (время подхода, отдых после). Вес гантелей записан так же, как в истории WHOOP.\n`;
+  S.ex.forEach((e,i)=>{const d=e.sets.filter(s=>s.done);if(!d.length)return;
+    t+=`\n${i+1}. ${e.name}: `+d.map(s=>`${fmtW(s.w)} × ${s.r}${s.rir!==""?" RIR "+s.rir:""} (${mmss(s.dur||0)}${s.rest!=null?", отдых "+mmss(s.rest):""})`).join("; ");
+    if(e.last&&e.last.length)t+=`\n   прошлый раз ${T[S.tpl].lastDate}: ${lastTxt(e)}`});
+  const miss=S.ex.filter(e=>!e.sets.some(s=>s.done)).map(e=>e.name);if(miss.length)t+=`\n\nНе сделано: ${miss.join(", ")}.`;
+  return t+"\n\nПульс и калории — в приложении «Фитнес» (Apple Watch).";
+}
+function tsv(){
+  const rows=[];S.ex.forEach(e=>e.sets.forEach((s,i)=>{if(s.done)rows.push([S.date,S.tpl,e.name,i+1,String(s.w).replace(".",","),s.r,s.rir,s.rest!=null?s.rest:""].join("\t"))}));
+  return rows.join("\n");
+}
+function out(){$("out").value=summary()}
+async function copy(txt,ok){try{await navigator.clipboard.writeText(txt);$("msg").textContent=ok}catch(e){$("out").value=txt;$("out").focus();$("out").select();$("msg").textContent="Браузер не дал скопировать. Текст выделен в поле ниже, скопируйте его вручную."}}
+$("cpGpt").addEventListener("click",()=>{out();copy(summary(),"Скопировано. Вставьте в чат с ChatGPT.")});
+$("cpTsv").addEventListener("click",()=>{const t=tsv();if(!t){$("msg").textContent="Пока нет сделанных подходов.";return}copy(t,"Скопировано. Вставьте в лист «Подходы», в ячейку A первой пустой строки.")});
+$("finish").addEventListener("click",()=>{if(!S.started){$("msg").textContent="Тренировка ещё не начата.";return}
+  const now=Date.now();if(S.phase==="set"){const s=S.ex[S.cur.e].sets[S.cur.s];s.dur=Math.round((now-S.t0)/1000);s.done=true}
+  S.ended=now;S.phase="idle";save();render();out();saveCloud();$("msg").textContent="Тренировка завершена. Скопируйте итог для ChatGPT и строки для таблицы."});
+$("reset").addEventListener("click",()=>{if(!resetArm){resetArm=true;$("reset").textContent="Точно сбросить? Нажмите ещё раз";$("reset").classList.add("warn");setTimeout(()=>{resetArm=false;$("reset").textContent="Сбросить тренировку";$("reset").classList.remove("warn")},4000);return}
+  resetArm=false;S=fresh(S.tpl);save();render();out();$("reset").textContent="Сбросить тренировку";$("reset").classList.remove("warn")});
+
+/* резервная копия в базе артефакта: её может прочитать Claude */
+let db=null,uid=null,chain=Promise.resolve();
+function saveCloud(){if(!db||!uid||!S.started)return;const id=S.date.split(".").reverse().join("-")+"_"+S.tpl;const doc=JSON.parse(JSON.stringify(S));doc.summary=summary();
+  chain=chain.then(()=>db.collection("data/users/"+uid).doc(id).set(doc)).then(()=>{$("saveNote").textContent="Сохранено в браузере и в резервной копии (последняя запись: "+new Date().toLocaleTimeString("ru-RU")+")."}).catch(()=>{$("saveNote").textContent="Резервная копия недоступна. Данные сохраняются в этом браузере."})}
+(async()=>{try{if(!window.claude)return;db=await claude.use("db");const u=await claude.use("user");if(db&&u){uid=await u.id();if(uid)$("saveNote").textContent="Данные сохраняются в браузере и в резервной копии после каждого подхода."}}catch(e){db=null}})();
+
+S=load();
+if(!S||(S.ended&&S.date!==today())||(!S.started&&S.date!==today()))S=fresh(S&&!S.ended&&!S.started?S.tpl:"B");
+render();out();setInterval(tick,500);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden){wl=null;if(S.phase!=="idle")wake();tick()}});
+}
+</script>
+</body>
+</html>
